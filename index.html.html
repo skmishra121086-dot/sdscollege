@@ -3021,5 +3021,47 @@ window.login = function(){
   }
 };
 </script>
+<script>
+// सारा लोकल डेटा एक क्लिक में Firebase Cloud पर भेजने का फ़ंक्शन
+window.pushAllToCloudNow = function(){
+  if(typeof CLOUD_DB_URL === 'undefined' || CLOUD_DB_URL.indexOf('http') !== 0){
+    return alert('❌ Firebase लिंक नहीं मिला!');
+  }
+  var allPayload = {};
+  var count = 0;
+  for(var i = 0; i < localStorage.length; i++){
+    var k = localStorage.key(i);
+    if(k && k.indexOf('sds_') === 0){
+      allPayload[k] = localStorage.getItem(k);
+      count++;
+    }
+  }
+  if(!count) return alert('⚠️ इस डिवाइस में अपलोड करने के लिए कोई डेटा नहीं मिला!');
+
+  fetch(CLOUD_DB_URL + "sds_school_db.json", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(allPayload)
+  }).then(function(r){
+    if(r.ok) alert('✅ बधाई हो! सभी ' + count + ' डेटा फ़ोल्डर (छात्र, फीस, स्टाफ ID/Pass) Firebase Cloud पर अपलोड हो गए हैं!\nअब GitHub लिंक खोलें, सब जगह डेटा व शिक्षक लॉगिन दिखेगा।');
+    else alert('❌ Firebase Rules की जाँच करें (Rules में .read और .write को true करें)।');
+  }).catch(function(){
+    alert('❌ इंटरनेट कनेक्शन जाँचें!');
+  });
+};
+
+// Admin डैशबोर्ड पर '☁️ Cloud पर डेटा अपलोड करें' का बटन जोड़ना
+(function(){
+  var grid = document.querySelector('.grid.adm');
+  if(grid && !document.getElementById('tileCloudPush')){
+    var tCl = document.createElement('div');
+    tCl.id = 'tileCloudPush';
+    tCl.className = 'tile adm-only';
+    tCl.innerHTML = '<div class="erp-left"><div class="erp-ico" style="background:linear-gradient(135deg,#0284c7,#38bdf8)">☁️</div><div class="erp-txt"><b>Cloud पर डेटा भेजें</b><span>सारा लोकल डेटा सभी मोबाइल पर सिंक करें</span></div></div><div class="erp-arr">➔</div>';
+    tCl.onclick = pushAllToCloudNow;
+    grid.appendChild(tCl);
+  }
+})();
+</script>
 </body>
 </html>
