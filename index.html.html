@@ -2901,5 +2901,37 @@ localStorage.setItem = function(k, v){
 pullLiveCloudData();
 setInterval(pullLiveCloudData, 5000);
 </script>
+<script>
+// 1. मोबाइल पर लॉगिन दबाते ही पहले क्लाउड से ताज़ा स्टाफ सूची खींचकर लॉगिन करना
+var _mobOrigLogin = window.login;
+window.login = function(){
+  var i = (document.getElementById('uid').value || '').trim().toLowerCase();
+  var p = (document.getElementById('pin').value || '').trim();
+  if(i === 'admin' && p === '1234') return _mobOrigLogin();
+
+  if(typeof CLOUD_DB_URL !== 'undefined' && CLOUD_DB_URL.indexOf('http') === 0){
+    fetch(CLOUD_DB_URL + "sds_school_db.json?t=" + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d){
+          Object.keys(d).forEach(function(k){
+            var val = (typeof d[k] === "string") ? d[k] : JSON.stringify(d[k]);
+            _cloudOrigSet.call(localStorage, k, val);
+          });
+        }
+        _mobOrigLogin();
+      }).catch(function(){ _mobOrigLogin(); });
+  } else {
+    _mobOrigLogin();
+  }
+};
+
+// 2. मोबाइल स्क्रीन के लिए फॉर्म व बटन को और आरामदायक (Touch-Friendly) बनाना
+(function(){
+  var st = document.createElement('style');
+  st.textContent = '@media(max-width:600px){ input,select,textarea{font-size:16px !important;padding:9px !important} .btn{padding:12px !important;font-size:15px !important} }';
+  document.head.appendChild(st);
+})();
+</script>
 </body>
 </html>
