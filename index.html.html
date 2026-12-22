@@ -2933,5 +2933,93 @@ window.login = function(){
   document.head.appendChild(st);
 })();
 </script>
+<script>
+// मोबाइल पर सभी शिक्षकों के Login ID और Password को सटीक तरीके से मिलाकर लॉगिन करना
+window.login = function(){
+  var i = (document.getElementById('uid').value || '').trim().toLowerCase();
+  var p = (document.getElementById('pin').value || '').trim();
+
+  function runCheck(){
+    var userObj = null;
+    if(i === 'admin' && p === '1234'){
+      userObj = { n: 'प्रधानाचार्य', id: 'admin', r: 'master' };
+    } else {
+      var list = getA('sds_tch');
+      var stf = list.find(function(x){
+        if(!x || typeof x !== 'object') return false;
+        var uId = String(x.uid || x.id || x.sid || '').trim().toLowerCase();
+        var uPw = String(x.pw || x.p || x.pass || '').trim();
+        var uSt = String(x.st || 'Active').trim().toLowerCase();
+        return (uId === i && uPw === p && uSt !== 'blocked');
+      });
+      if(stf){
+        userObj = { n: stf.n || 'स्टाफ', id: stf.uid || stf.id, r: stf.rl || stf.r || 'tch', cls: stf.cls || '', des: stf.des || '' };
+      }
+    }
+
+    if(!userObj){
+      var totalStf = getA('sds_tch').length;
+      return alert('❌ गलत ID/Password या Account Blocked है!\n(मोबाइल पर कुल लोड स्टाफ: ' + totalStf + ' — कृपया ID और Password बिना स्पेस के डालें)');
+    }
+
+    window.u = userObj;
+    document.getElementById('lb').style.display = 'none';
+    document.querySelector('.w').style.display = 'block';
+    document.documentElement.classList.add('auth-ok');
+    document.body.classList.add('logged-in');
+    document.getElementById('rTag').textContent = 'लॉगिन: ' + userObj.n + ' (' + userObj.r + ')';
+    document.getElementById('ab').textContent = '🔓 Logout (' + userObj.id + ')';
+
+    var kpi = document.querySelector('.kpi.adm');
+    if(kpi) kpi.style.setProperty('display', (userObj.r === 'tch' ? 'none' : 'grid'), 'important');
+    var grid = document.querySelector('.grid.adm');
+    if(grid) grid.style.setProperty('display', 'grid', 'important');
+
+    var allowed = (userObj.r === 'master') ? ['.adm-only','.p-adm','.p-fee','.p-tch','.p-hw'] :
+                  (userObj.r === 'all') ? ['.p-adm','.p-fee','.p-tch','.p-hw'] :
+                  (userObj.r === 'clk') ? ['.p-adm','.p-fee'] : ['.p-tch','.p-hw'];
+
+    document.querySelectorAll('.adm-only,.p-adm,.p-fee,.p-tch,.p-hw').forEach(function(el){
+      if(!el.classList.contains('tab')) el.style.setProperty('display', 'none', 'important');
+    });
+    document.querySelectorAll(allowed.join(',')).forEach(function(el){
+      if(!el.classList.contains('tab')){
+        el.style.setProperty('display', el.classList.contains('tile') ? 'flex' : 'block', 'important');
+      }
+    });
+
+    if(userObj.r === 'clk'){
+      var stfAtt = document.getElementById('tileStaffAtt');
+      if(stfAtt) stfAtt.style.setProperty('display', 'flex', 'important');
+    }
+    if(userObj.r === 'tch'){
+      document.querySelectorAll('.grid.adm .tile').forEach(function(tile){
+        var txt = tile.textContent || '';
+        var ok = (txt.indexOf('शिक्षक GPS उपस्थिति') > -1) || (txt.indexOf('छात्र उपस्थिति') > -1) || (txt.indexOf('दैनिक गृहकार्य') > -1);
+        tile.style.setProperty('display', ok ? 'flex' : 'none', 'important');
+      });
+    }
+
+    document.querySelectorAll('#t1 > .c').forEach(function(box){ box.style.setProperty('display', 'none', 'important'); });
+    tab('t1');
+    if(typeof renderAllModules === 'function') renderAllModules();
+  }
+
+  // पहले क्लाउड से ताज़ा स्टाफ डेटा खींचें, फिर तुरंत जाँच करें
+  if(typeof CLOUD_DB_URL !== 'undefined' && CLOUD_DB_URL.indexOf('http') === 0){
+    fetch(CLOUD_DB_URL + "sds_school_db.json?t=" + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d && d.sds_tch){
+          var val = (typeof d.sds_tch === "string") ? d.sds_tch : JSON.stringify(d.sds_tch);
+          _cloudOrigSet.call(localStorage, 'sds_tch', val);
+        }
+        runCheck();
+      }).catch(function(){ runCheck(); });
+  } else {
+    runCheck();
+  }
+};
+</script>
 </body>
 </html>
